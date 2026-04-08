@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kocaeli Haber İzleme Sistemi</title>
+    <meta name="description" content="Kocaeli yerel haberlerini harita üzerinde görselleştirme sistemi">
+    <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6">
+</head>
+
+<body>
+    <!-- Top accent bar -->
+    <div class="accent-bar"></div>
+
+    <!-- Header -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon-wrapper">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                    </svg>
+                </div>
+                <div>
+                    <h1>Kocaeli Haber İzleme</h1>
+                    <span class="subtitle">Kentsel Haber Takip ve Görselleştirme Sistemi</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-buttons">
+                <select id="scrape-days" class="btn btn-outline" style="appearance: auto; padding-right: 25px;">
+                    <option value="3">Son 3 Gün (Zorunlu)</option>
+                    <option value="7">Son 7 Gün</option>
+                    <option value="14">Son 14 Gün</option>
+                    <option value="30">Son 30 Gün (Geniş)</option>
+                </select>
+                <button class="btn btn-secondary" id="btn-clear-scrape" onclick="clearAndScrape()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                        <path d="M3 6h18M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2m3 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6h14z"/>
+                    </svg>
+                    Temizle & Çek
+                </button>
+                <button class="btn btn-primary" id="btn-scrape" onclick="triggerScrape()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                        <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    Haberleri Çek
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Scraping Status Banner -->
+    <div id="scraping-banner" class="scraping-banner hidden">
+        <div class="spinner"></div>
+        <span id="scraping-message">Haberler çekiliyor...</span>
+    </div>
+
+    <!-- Main Content -->
+    <main id="main-content">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <!-- Dashboard Stats -->
+            <div class="sidebar-section stats-section">
+                <div class="dashboard-stats">
+                    <div class="dash-stat">
+                        <div class="dash-stat-number" id="total-news-count">0</div>
+                        <div class="dash-stat-label">Toplam Haber</div>
+                    </div>
+                    <div class="dash-stat highlight">
+                        <div class="dash-stat-number" id="map-news-count">0</div>
+                        <div class="dash-stat-label">Haritada</div>
+                    </div>
+                    <div class="dash-stat">
+                        <div class="dash-stat-number" id="filtered-count">0</div>
+                        <div class="dash-stat-label">Filtreli</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Section -->
+            <div class="sidebar-section filter-section">
+                <h2 class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+                    Filtreler
+                </h2>
+
+                <!-- Category Filter -->
+                <div class="filter-group">
+                    <label class="filter-label">Haber Türü</label>
+                    <div class="checkbox-group" id="category-filters">
+                        <label class="checkbox-item"><input type="checkbox" id="cat-trafik" value="Trafik Kazası" checked onchange="applyAllFilters()"><span class="cat-dot" style="--dot-color: #ef4444;"></span>Trafik Kazası</label>
+                        <label class="checkbox-item"><input type="checkbox" id="cat-yangin" value="Yangın" checked onchange="applyAllFilters()"><span class="cat-dot" style="--dot-color: #f97316;"></span>Yangın</label>
+                        <label class="checkbox-item"><input type="checkbox" id="cat-elektrik" value="Elektrik Kesintisi" checked onchange="applyAllFilters()"><span class="cat-dot" style="--dot-color: #eab308;"></span>Elektrik Kesintisi</label>
+                        <label class="checkbox-item"><input type="checkbox" id="cat-hirsizlik" value="Hırsızlık" checked onchange="applyAllFilters()"><span class="cat-dot" style="--dot-color: #8b5cf6;"></span>Hırsızlık</label>
+                        <label class="checkbox-item"><input type="checkbox" id="cat-kultur" value="Kültürel Etkinlikler" checked onchange="applyAllFilters()"><span class="cat-dot" style="--dot-color: #10b981;"></span>Kültürel Etkinlikler</label>
+                    </div>
+                </div>
+
+                <!-- District & Date row -->
+                <div class="filter-row">
+                    <div class="filter-group filter-half">
+                        <label class="filter-label" for="district-filter">İlçe</label>
+                        <select id="district-filter" class="filter-select" onchange="applyFilters()">
+                            <option value="">Tümü</option>
+                            <option value="İzmit">İzmit</option><option value="Gebze">Gebze</option>
+                            <option value="Darıca">Darıca</option><option value="Çayırova">Çayırova</option>
+                            <option value="Dilovası">Dilovası</option><option value="Gölcük">Gölcük</option>
+                            <option value="Kandıra">Kandıra</option><option value="Karamürsel">Karamürsel</option>
+                            <option value="Kartepe">Kartepe</option><option value="Körfez">Körfez</option>
+                            <option value="Derince">Derince</option><option value="Başiskele">Başiskele</option>
+                        </select>
+                    </div>
+                    <div class="filter-group filter-half">
+                        <label class="filter-label">Süre</label>
+                        <div class="quick-date-buttons">
+                            <button class="btn btn-tag active" onclick="setDateRange(3, this)">3G</button>
+                            <button class="btn btn-tag" onclick="setDateRange(7, this)">7G</button>
+                            <button class="btn btn-tag" onclick="setDateRange(30, this)">30G</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Date inputs -->
+                <div class="filter-group">
+                    <div class="date-inputs">
+                        <input type="date" id="start-date" class="filter-input" onchange="applyAllFilters()">
+                        <span class="date-sep">→</span>
+                        <input type="date" id="end-date" class="filter-input" onchange="applyAllFilters()">
+                    </div>
+                </div>
+
+                <!-- Reset button -->
+                <div class="filter-group">
+                    <button class="btn btn-outline btn-sm btn-full" onclick="resetFilters()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M3 12a9 9 0 1 1 9 9"/><path d="M3 21v-9h9"/></svg>
+                        Filtreleri Temizle
+                    </button>
+                </div>
+            </div>
+
+            <!-- News List -->
+            <div class="sidebar-section news-list-section">
+                <h2 class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 12h10"/></svg>
+                    Haberler
+                    <span class="news-count" id="news-badge">0</span>
+                </h2>
+                <div id="news-list" class="news-list">
+                    <div class="empty-state">
+                        <div class="empty-icon">📰</div>
+                        <p><strong>Henüz haber yok</strong></p>
+                        <p>"Haberleri Çek" butonuna tıklayarak başlayın</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Map -->
+        <div id="map-container" class="map-container">
+            <div id="map" class="map"></div>
+            <!-- Map Legend -->
+            <div class="map-legend">
+                <div class="legend-title">Harita Lejandı</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Trafik Kazası</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#f97316"></span>Yangın</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#eab308"></span>Elektrik Kesintisi</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>Hırsızlık</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Kültürel Etkinlik</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Google Maps Script -->
+    <script>
+        let GOOGLE_MAPS_API_KEY = '';
+        fetch('/config')
+            .then(r => r.json())
+            .then(config => {
+                GOOGLE_MAPS_API_KEY = config.google_maps_api_key;
+                if (GOOGLE_MAPS_API_KEY && GOOGLE_MAPS_API_KEY !== 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+                    const script = document.createElement('script');
+                    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&callback=initMap&language=tr&loading=async`;
+                    script.async = true;
+                    script.defer = true;
+                    document.head.appendChild(script);
+                } else { loadLeafletMap(); }
+            })
+            .catch(() => { loadLeafletMap(); });
+
+        function loadLeafletMap() {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+            document.head.appendChild(css);
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            script.onload = () => { window.USE_LEAFLET = true; initMap(); };
+            document.head.appendChild(script);
+        }
+    </script>
+    <script src="/static/js/app.js?v=6"></script>
+</body>
+</html>
